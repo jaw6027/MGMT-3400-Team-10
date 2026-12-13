@@ -8,6 +8,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TABLES = ('suppliers', 'supplier_categories', 'parts', 'supplier_listings', 'purchases', 'purchase_items')
+OPERATIONAL_TABLES = ('device_models', 'devices', 'jobs', 'job_access', 'job_part_checks',
+                      'inventory_locations', 'inventory_movements', 'inventory_reservations',
+                      'quotes', 'quote_parts', 'resources', 'resource_weeks', 'appointments',
+                      'custody_events', 'completion_checks', 'media_assets', 'media_permissions',
+                      'media_reviews', 'job_audit')
 KEYS = {'supplier_categories': ('supplier_id', 'device_category'), 'purchase_items': ('purchase_id', 'part_id')}
 INTEGER_FIELDS = {'id', 'supplier_id', 'part_id', 'purchase_id', 'listing_id', 'quantity',
                   'defective_quantity', 'minimum_order_quantity', 'unit_price_cents',
@@ -25,6 +30,7 @@ def initialize(path, csv_dir=ROOT / 'data', update_existing=False):
     path.parent.mkdir(parents=True, exist_ok=True)
     with connect(path) as db:
         db.executescript((ROOT / 'sql/schema.sql').read_text())
+        db.executescript((ROOT / 'sql/operations.sql').read_text())
         for table in TABLES:
             columns = [row[1] for row in db.execute(f'PRAGMA table_info({table})')]
             keys = KEYS.get(table, ('id',))
@@ -67,7 +73,7 @@ def main():
     initialize(args.db, args.csv_dir, args.update_existing)
     with connect(args.db) as db:
         print(f'Database: {args.db.resolve()}')
-        for table in TABLES:
+        for table in TABLES + OPERATIONAL_TABLES:
             print(f'{table}: {db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]}')
         print('integrity_check:', db.execute('PRAGMA integrity_check').fetchone()[0])
         print('foreign_key_check:', db.execute('PRAGMA foreign_key_check').fetchall())

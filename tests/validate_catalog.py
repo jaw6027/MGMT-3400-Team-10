@@ -7,7 +7,7 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'scripts'))
-from database import ROOT, TABLES, connect, initialize
+from database import ROOT, TABLES, OPERATIONAL_TABLES, connect, initialize
 
 
 def records(db, table):
@@ -26,6 +26,9 @@ with tempfile.TemporaryDirectory() as temp:
         for connection in (db,snapshot):
             assert connection.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
             assert not connection.execute('PRAGMA foreign_key_check').fetchall()
+        for table in OPERATIONAL_TABLES:
+            assert snapshot.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0]==0, f'Operational data must not be committed: {table}'
+        assert snapshot.execute('SELECT version FROM schema_migrations').fetchall()==[(1,)]
         text=(ROOT/'common_parts_prices.txt').read_text()
         rows=db.execute('''SELECT p.id,p.part_type,l.unit_price_cents,l.currency,l.checked_at,
                                   l.shipping_cents,l.tax_cents,l.product_url
@@ -59,3 +62,4 @@ print('PASS: Tracked SQLite snapshot matches all six source CSV tables and repea
 print('PASS: integrity_check=ok; foreign_key_check=[]; unknown costs stay incomplete.')
 print('PASS: Three out-of-stock references labeled; no fabricated purchases.')
 print('PASS: Two motherboards per use-case subcategory, actual sellers and compatibility recorded.')
+print('PASS: additive operational schema present; distributed snapshot contains no jobs, grants, footage or customer records.')

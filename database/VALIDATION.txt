@@ -1,8 +1,9 @@
-Tech 2 Go parts catalog validation - 2026-11-26 (America/Los_Angeles)
+Tech 2 Go database feedback validation - 2026-12-13 (America/Los_Angeles)
+Feedback source: Group-10-App-Feedback.xlsx / Group 10 Feedback / B3-B7.
 
 $ python3 tests/validate_database.py
 PASS: CSV contains nine unique unverified leads with no verification dates
-PASS: Six required tables, enabled foreign keys, nine suppliers and eleven category links
+PASS: Six catalog tables, enabled foreign keys, nine suppliers and eleven category links
 PASS: Second import adds no duplicates and preserves manually edited supplier details
 PASS: Integrity and foreign key checks pass; category filtering returns 5 computer, 2 console and 4 mobile leads
 PASS: Separate Python process reopens persisted suppliers and manual edit
@@ -11,6 +12,7 @@ PASS: Constraints reject orphan keys, duplicate categories, invalid categories/c
 PASS: Explicit CSV updates apply; invalid imports roll back without partial data edits
 All 8 validation groups passed. Synthetic records removed with temporary database.
 
+
 $ python3 tests/validate_catalog.py
 PASS: 26 products/listings (6 cellphone, 8 laptop, 12 desktop).
 PASS: Every text price, product ID and URL matches the catalog; cents and dates valid.
@@ -18,9 +20,63 @@ PASS: Tracked SQLite snapshot matches all six source CSV tables and repeat impor
 PASS: integrity_check=ok; foreign_key_check=[]; unknown costs stay incomplete.
 PASS: Three out-of-stock references labeled; no fabricated purchases.
 PASS: Two motherboards per use-case subcategory, actual sellers and compatibility recorded.
+PASS: additive operational schema present; distributed snapshot contains no jobs, grants, footage or customer records.
 
-Snapshot: database/retailers.sqlite3
-Suppliers: 9; supplier categories: 11; parts: 26; listings: 26;
-purchases: 0; purchase items: 0.
-Motherboards: 2 Office/basic and 2 Gaming/personal (IDs 123-126).
-Price research is dated source evidence, not a checkout or availability guarantee.
+
+$ python3 tests/validate_pricing.py
+PASS: independent price/reserve/contribution calculations; minimum labor; product-only sale.
+PASS: all 26 catalog items covered; kits, fractional packs and shared consumables priced.
+PASS: out-of-stock and unknown freight/tax preserved as planning warnings.
+PASS: negative/non-finite inputs and invalid reserve rates rejected; generated files reproducible.
+
+
+$ python3 tests/validate_operations.py
+
+test_additive_repeat_import_preserves_catalog_and_jobs (__main__.OperationalTests.test_additive_repeat_import_preserves_catalog_and_jobs) ... ok
+test_capacity_scenarios_and_known_cost_profit (__main__.OperationalTests.test_capacity_scenarios_and_known_cost_profit) ... ok
+test_custody_and_completion_need_evidence (__main__.OperationalTests.test_custody_and_completion_need_evidence) ... ok
+test_device_can_have_separate_repeat_jobs (__main__.OperationalTests.test_device_can_have_separate_repeat_jobs) ... ok
+test_exact_job_authorization_and_revocation (__main__.OperationalTests.test_exact_job_authorization_and_revocation) ... ok
+test_media_review_is_bound_to_bytes_permission_and_job (__main__.OperationalTests.test_media_review_is_bound_to_bytes_permission_and_job) ... ok
+test_quote_blocks_mismatch_missing_evidence_and_incomplete_costs (__main__.OperationalTests.test_quote_blocks_mismatch_missing_evidence_and_incomplete_costs) ... ok
+test_reservations_include_travel_and_updates_rollback (__main__.OperationalTests.test_reservations_include_travel_and_updates_rollback) ... ok
+test_two_connections_cannot_both_accept_conflicting_jobs (__main__.OperationalTests.test_two_connections_cannot_both_accept_conflicting_jobs) ... ok
+test_two_connections_cannot_reserve_the_same_last_part (__main__.OperationalTests.test_two_connections_cannot_reserve_the_same_last_part) ... ok
+test_upgrade_legacy_catalog_database_preserves_existing_transactions (__main__.OperationalTests.test_upgrade_legacy_catalog_database_preserves_existing_transactions) ... ok
+test_van_stock_is_separate_reserved_and_consumed (__main__.OperationalTests.test_van_stock_is_separate_reserved_and_consumed) ... ok
+test_week_boundary_travel_is_split_without_double_counting (__main__.OperationalTests.test_week_boundary_travel_is_split_without_double_counting) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.216s
+
+OK
+
+$ python3 scripts/operations_demo.py
+PASS: second job cannot reserve the same last physical part.
+PASS: conflicting repair + travel reservation rejected.
+Synthetic weekly report (cents/minutes; budget projection, not business results):
+{
+  "week_start": "2026-12-14",
+  "timezone": "America/Los_Angeles",
+  "available_minutes": 2400,
+  "repair_minutes": 60,
+  "travel_minutes": 30,
+  "scheduled_minutes": 90,
+  "proposed_minutes": 90,
+  "over_capacity": false,
+  "projected_revenue_cents": 25000,
+  "projected_contribution_cents": 6500,
+  "weekly_fixed_cost_cents": 2000,
+  "projected_profit_after_budgeted_costs_cents": 4500,
+  "financial_status": "budget_projection_not_actual_profit",
+  "over_capacity_minutes": 0
+}
+PASS: job B sees only its own device: SYNTHETIC-DEVICE-B
+PASS: changing media bytes invalidates the prior review.
+PASS: reservation survives reopening; integrity and foreign keys pass.
+Temporary synthetic data deleted. No operational records were saved to the repository snapshot.
+
+
+PASS: all six catalog/source tables match the prior Git snapshot row for row.
+The repository snapshot contains no operational/customer records, media or access tokens.
+Frontend/server integration and automatic PII detection are not implemented.

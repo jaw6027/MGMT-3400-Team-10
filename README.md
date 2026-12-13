@@ -1,7 +1,7 @@
 # Antelope Valley repair van — supplier database
 
 A local sourcing workflow for a mobile electronics repair van serving Lancaster,
-Palmdale and Quartz Hill, California. Requires Python 3 only; no packages,
+Palmdale and Quartz Hill, California. Requires Python 3.11+; no packages,
 credentials or server. Run these commands from the repository root:
 
 ```sh
@@ -218,3 +218,27 @@ python3 scripts/package_content_planner.py
 The packaging command creates `output/tech2go-content-planner.html` and a source ZIP.
 See `content_planner/README.md` for the weekly workflow, storage limitations and
 verification, and `content_planner/story_template.txt` for a reusable video brief.
+
+
+## Operational database improvements from class feedback
+
+The feedback workbook’s five improvement areas are mapped to the implementation
+in [database/FEEDBACK_CHANGES.md](database/FEEDBACK_CHANGES.md). The existing SQLite
+snapshot now includes an additive operational schema: durable reservations with
+repair/travel conflict checks, separate van inventory and job holds, exact-job part
+fit checks before quote approval, weekly capacity and budget projections, device
+intake/custody/quality records, per-job access grants, and actual-media-version
+review/permission evidence. The catalog’s 26 products and dated prices are preserved.
+
+```sh
+python3 scripts/database.py --db output/retailers.sqlite3
+python3 scripts/operations_demo.py
+python3 tests/validate_operations.py
+```
+
+The demo is synthetic and disposable. Real operations belong in a private working
+database, never the Git snapshot. [database/OPERATIONS.md](database/OPERATIONS.md)
+documents owner-only administration, scoped job sessions, costs and limitations.
+The website and content planner remain standalone prototypes and are not connected
+to the service. There is no deployed authentication server or automatic private-data
+detection; the operational controls are tested through the local Python service.

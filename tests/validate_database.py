@@ -40,7 +40,7 @@ with tempfile.TemporaryDirectory() as tmp:
             expected_listings = len(list(csv.DictReader(f)))
         assert counts == dict(suppliers=9, supplier_categories=11, parts=expected_parts, supplier_listings=expected_listings, purchases=0, purchase_items=0)
         db.execute("UPDATE suppliers SET notes='Manually edited detail' WHERE id=1")
-    passed('Six required tables, enabled foreign keys, nine suppliers and eleven category links')
+    passed('Six catalog tables, enabled foreign keys, nine suppliers and eleven category links')
     initialize(path)
     with connect(path) as db:
         assert counts == {t:db.execute(f'SELECT COUNT(*) FROM {t}').fetchone()[0] for t in TABLES}
